@@ -1,0 +1,67 @@
+-- Author:Rafik
+-- Name:autoAlign
+-- Description:
+-- Icon:
+-- Hide: no
+
+source("editorUtils.lua");
+
+function round(number)
+    return string.format( "%0.2f", number)
+end
+
+function align(mS, mE)
+    parent = getParent(mS);
+    local sx, sy, sz = getTranslation(mS);
+    local mScaleX, mScaleY, mScaleZ = getScale(mS);
+    local ex, ey, ez = getWorldTranslation(mE);
+    local endX, endY, endZ = worldToLocal(parent, ex, ey, ez)
+    local mDirX = endX - sx
+    local mDirY = endY - sy
+    local mDirZ = endZ - sz
+    setDirection(mS, mDirX, mDirY, mDirZ, 0, 1, 0)
+    local needed_length = math.sqrt(math.pow(mDirX, 2) + math.pow(mDirY, 2) + math.pow(mDirZ, 2));
+    local _, _, _, _, _, maxz = EditorUtils.getBBoxLocal(mS)
+    local current_length = maxz * mScaleZ
+    local ratio = needed_length / current_length
+    setScale(mS, mScaleX, mScaleY, mScaleZ * ratio)
+end
+
+function polesWalk(mRoot)
+    numChildren = getNumOfChildren(mRoot)
+    print("Poles count: " .. numChildren)
+    -- walk through each pole
+    for i=0, numChildren-2 do
+        sId = getChildAt(getChildAt(mRoot, i), 0)
+        eId = getChildAt(getChildAt(mRoot, i+1), 0)
+        for j=0, 2 do
+            s = getChildAt(sId, j)
+            e = getChildAt(eId, j)
+            align(s, e)
+        end
+
+    end
+end
+
+function getTransformIdByName(mName)
+    local mSceneID = getChildAt(getRootNode(), 0);
+    local mRootID = 0;
+    for i = 0, getNumOfChildren(mSceneID) - 1 do
+        local mID = getChildAt(mSceneID, i);
+        if (getName(mID) == mName) then
+            return mID
+        end;
+    end;
+    print("Error: No transform called " .. mName)
+    return nil
+end
+
+if getNumSelected() == 1 then
+    mAutoAlignID = getSelection(0)
+    polesWalk(mAutoAlignID)
+else
+    print("One line mode")
+    mStart = getSelection(0)
+    mEnd = getSelection(1)
+    align(mStart, mEnd)
+end
